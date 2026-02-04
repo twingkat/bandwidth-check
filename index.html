@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Bandwidth Check</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 18px; line-height: 1.35; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    .muted { color:#555; font-size:14px; }
+    .card { border:1px solid #ddd; border-radius:12px; padding:14px; margin:12px 0; }
+    label { display:block; font-weight:700; margin:10px 0 6px; }
+    select, button, textarea { width:100%; font-size:16px; padding:10px; border-radius:10px; border:1px solid #ccc; }
+    button { border:none; padding:12px; margin-top:10px; }
+    .primary { background:#111; color:#fff; }
+    .secondary { background:#eee; }
+    .result { font-weight:800; font-size:18px; margin-bottom:6px; }
+    textarea { resize: vertical; }
+    .hidden { display:none; }
+  </style>
+</head>
+<body>
+  <h1>Bandwidth Check</h1>
+  <div class="muted">Screening → (if yes) battery → decision + script.</div>
+
+  <div class="card">
+    <label>Screening</label>
+    <div class="muted">In a perfect world, without constraints or obligations — if this were tomorrow, my response would be:</div>
+    <select id="screen">
+      <option value="hell_yes">Hell yes!</option>
+      <option value="sure">Sure</option>
+      <option value="guess">I guess so…</option>
+      <option value="rather_not">I’d really rather not</option>
+    </select>
+
+    <div id="batteryBlock" class="hidden">
+      <label style="margin-top:14px;">Battery (only if Hell yes / Sure)</label>
+      <select id="battery">
+        <option value="90">80–100%</option>
+        <option value="70">60–80%</option>
+        <option value="50">40–60%</option>
+        <option value="30">20–40%</option>
+        <option value="10">0–20%</option>
+      </select>
+    </div>
+
+    <button class="primary" onclick="compute()">Get decision + script</button>
+    <button class="secondary" onclick="resetAll()">Reset</button>
+  </div>
+
+  <div class="card">
+    <div class="result" id="decision">Decision will appear here.</div>
+    <div class="muted" id="why"></div>
+
+    <label>Copy/paste text</label>
+    <textarea id="script" rows="5" readonly></textarea>
+
+    <button class="secondary" onclick="copyText()">Copy</button>
+  </div>
+
+<script>
+const batteryBlock = document.getElementById("batteryBlock");
+const screenEl = document.getElementById("screen");
+
+function updateBatteryVisibility() {
+  const s = screenEl.value;
+  batteryBlock.classList.toggle("hidden", !(s === "hell_yes" || s === "sure"));
+}
+screenEl.addEventListener("change", updateBatteryVisibility);
+updateBatteryVisibility();
+
+function compute() {
+  const screen = screenEl.value;
+
+  // If not a real yes → decline and stop.
+  if (screen === "guess" || screen === "rather_not") {
+    document.getElementById("decision").textContent = "Decision: NO (screening)";
+    document.getElementById("why").textContent =
+      "Why: Screening response wasn’t a real yes (protecting you from obligation / future-self bargaining).";
+    document.getElementById("script").value =
+      "Actually, I’m not able to commit to that at the moment.";
+    return;
+  }
+
+  // Only assess battery for "Hell yes" or "Sure"
+  const battery = parseInt(document.getElementById("battery").value, 10);
+
+  let decision = "";
+  let why = "";
+  let script = "";
+
+  if (battery >= 80) {
+    decision = "YES";
+    why = "High battery + true interest.";
+    script = "Yes — I’m in and can do this as planned.";
+  } else if (battery >= 60) {
+    decision = "YES (with constraints)";
+    why = "Interest is real, but keep it low-lift.";
+    script = "Yes — I’m in, as long as we keep it time-limited and low-lift.";
+  } else if (battery >= 40) {
+    decision = "MAYBE LATER";
+    why = "Interest is real, but battery is mid; avoid overcommitting.";
+    script = "I’m interested, but I can’t commit yet. I’ll confirm by [time].";
+  } else if (battery >= 20) {
+    decision = "NO";
+    why = "Battery is low; protecting baseline.";
+    script = "Actually, I’m not able to commit to that at the moment.";
+  } else {
+    decision = "NO";
+    why = "Battery is very low; protect bandwidth.";
+    script = "No — I need to protect my bandwidth right now.";
+  }
+
+  document.getElementById("decision").textContent = "Decision: " + decision;
+  document.getElementById("why").textContent = "Why: " + why;
+  document.getElementById("script").value = script;
+}
+
+function copyText() {
+  const el = document.getElementById("script");
+  el.focus();
+  el.select();
+  document.execCommand("copy");
+}
+
+function resetAll() {
+  screenEl.value = "hell_yes";
+  document.getElementById("battery").value = "70";
+  updateBatteryVisibility();
+  document.getElementById("decision").textContent = "Decision will appear here.";
+  document.getElementById("why").textContent = "";
+  document.getElementById("script").value = "";
+}
+</script>
+</body>
+</html>
